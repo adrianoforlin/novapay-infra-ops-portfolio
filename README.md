@@ -24,7 +24,7 @@ Uma plataforma de pagamentos de um cenário real de fintech, implantada na minha
 ## Como eu dirigi os agentes
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Meu pedido] --> B[Plano do agente]
     B --> C{Meu OK}
     C -- ajustar --> B
