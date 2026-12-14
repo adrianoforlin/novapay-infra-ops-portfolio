@@ -27,6 +27,8 @@ Uma plataforma de pagamentos de um cenário real de fintech, implantada na minha
 | 4 | Backups parados há 43 dias, e nenhum saiu do servidor | pasta de backups + bucket de backups vazio | Não tem como recuperar os dados |
 | 5 | A API não tem nenhum alarme | alarmes do CloudWatch | Se o checkout quebrar, ninguém é avisado |
 
+A linha 3 reúne três problemas de acesso: SSH aberto, login de root e a página de admin.
+
 - **Inventário:** `ops/INVENTORY.md`, um achado por seção, cada um com o comando só de leitura e a saída que o prova (prints 07 a 12).
 - **Runbook de incidentes:** `ops/RUNBOOK.md`, um cartão por risco (sintoma, como confirmar, correção segura, como verificar, quem chamar), validado por um segundo agente de revisão de segurança, independente (print 13).
 - **Plano de correção priorizado:** `ops/FINDINGS.md`, uma página para a liderança de engenharia, ordenado por risco, em termos de negócio (dinheiro, clientes, dados) (print 14).
@@ -77,3 +79,4 @@ Uma plataforma de pagamentos de um cenário real de fintech, implantada na minha
 ---
 Adriano Forlin · [LinkedIn](https://www.linkedin.com/in/adrianoforlin)
 
+Construído na prática durante o AI Agents Bootcamp (The Cloud Bootcamp). Diagrama de arquitetura: The Cloud Bootcamp.
