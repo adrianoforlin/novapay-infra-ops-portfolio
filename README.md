@@ -77,4 +77,3 @@ Uma plataforma de pagamentos de um cenário real de fintech, implantada na minha
 ---
 Adriano Forlin · [LinkedIn](https://www.linkedin.com/in/adrianoforlin)
 
-Construído na prática durante o AI Agents Bootcamp (The Cloud Bootcamp).
