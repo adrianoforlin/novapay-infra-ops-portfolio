@@ -5,7 +5,7 @@
 **Em resumo:**
 - **US$ 1.851,74 pagos em duplicidade em 7 noites:** duas tarefas agendadas rodavam o mesmo script de pagamentos.
 - **Último backup há 43 dias,** e nenhuma cópia fora do servidor que paga os lojistas.
-- **6 achados mapeados sem alterar nada na AWS,** cada um com a prova, um cartão no runbook e a pessoa que aprova a correção.
+- **6 achados mapeados sem alterar nada na AWS,** cada um com a prova, a ficha de correção no runbook e quem aprova.
 
 ![Arquitetura da solução](docs/images/architecture.png)
 
@@ -15,28 +15,20 @@
 Uma plataforma de pagamentos de um cenário real de fintech, implantada na minha própria conta AWS: um app serverless (API Gateway, Lambda, DynamoDB, S3) mais um servidor legado no EC2 que paga os lojistas toda noite. Sem documentação, sem inventário, e o administrador anterior tinha saído. O pedido da liderança de engenharia: "Me diz o que a gente tem."
 
 ## O que eu fiz
+- Subi a plataforma na minha conta AWS com uma stack do CloudFormation e dei ao agente uma identidade própria na AWS, limitada e somente leitura.
 - Dirigi um time de agentes de IA (Claude Code), cada um definido como um arquivo em `.claude/agents/`, e fiz o agente escrever a memória do projeto (`CLAUDE.md`) a partir da política da empresa: somente leitura, nunca mostrar um segredo, planejar primeiro e esperar o meu OK.
-- Coloquei o agente `infra-engineer` para avaliar o servidor legado pelo AWS Systems Manager (SSM Run Command: sem senhas, sem chaves SSH) e o lado serverless no CloudWatch (métricas, logs e alarmes da Lambda `novapay-api`), com o plan mode ligado para ele não conseguir mudar nada.
+- Coloquei o agente `infra-engineer` para avaliar o servidor legado pelo AWS Systems Manager (SSM Run Command: sem senhas, sem chaves SSH) e o lado serverless no CloudWatch (métricas, logs e alarmes da Lambda `novapay-api`). No inventário, liguei o plan mode, que impede o agente de mudar qualquer coisa até eu aceitar o plano; no runbook e nos achados, a trava foi o "planeje primeiro e espere o meu OK".
 - Revisei cada plano antes de aprovar e conferi cada achado na saída do comando que o prova.
 - Coloquei um segundo agente, independente e só de leitura, o `security-reviewer`, para revisar o runbook antes de ele chegar na liderança.
 - No fim, pedi ao agente que listasse tudo o que mudou na AWS: a única ação foi ligar o servidor legado. Todo o resto foi leitura.
 
 ## Como eu dirigi os agentes
+**Pedido → plano do agente → meu OK (ou ajuste) → leitura pelo SSM e pelo CloudWatch → `INVENTORY.md` → `RUNBOOK.md` → revisão do `security-reviewer` → `FINDINGS.md` → commit e push**
 
-```mermaid
-flowchart TD
-    A[Meu pedido] --> B[Plano do agente]
-    B --> C{Meu OK}
-    C -- ajustar --> B
-    C -- aprovado --> D[Leitura pelo SSM<br/>e pelo CloudWatch]
-    D --> E[INVENTORY.md]
-    E --> F[RUNBOOK.md]
-    F --> G[Revisão do<br/>security-reviewer]
-    G --> H[FINDINGS.md]
-    H --> I[Commit e push<br/>no GitHub]
-```
+Todo pedido seguia a mesma estrutura: qual agente usar, o limite (somente leitura), o que verificar, o formato exato do resultado e o fecho "planeje primeiro e espere o meu OK".
 
-Todo pedido seguia a mesma estrutura: qual agente usar, o limite (somente leitura), o que verificar, o formato exato do resultado e o fecho "planeje primeiro e espere o meu OK". O pedido do inventário, resumido:
+<details>
+<summary>Ver o pedido do inventário (resumido)</summary>
 
 ```text
 Use o agente infra-engineer. Somente leitura: não mude nada.
@@ -48,6 +40,8 @@ prova, o que significa) e uma tabela ligando cada achado à página de status.
 Termine com: "Inventory written. Nothing was changed."
 Planeje primeiro e espere o meu OK.
 ```
+
+</details>
 
 ## Resultados
 - **6 achados operacionais em 5 áreas de risco**, cada um ligado a uma linha da página de status da plataforma:
@@ -62,45 +56,42 @@ Planeje primeiro e espere o meu OK.
 
 A linha 3 reúne três problemas de acesso: SSH aberto, login de root e a página de admin.
 
-- **Inventário:** `ops/INVENTORY.md`, um achado por seção, cada um com o comando só de leitura e a saída que o prova (prints 07 a 12).
+- **Inventário:** `ops/INVENTORY.md`, um achado por seção, cada um com o comando só de leitura e a saída que o prova.
 - **Runbook de incidentes:** `ops/RUNBOOK.md`, um cartão por risco (sintoma, como confirmar, correção segura, como verificar, quem chamar), validado por um segundo agente de revisão de segurança, independente. **[Leia a Ficha 1 - Disco](docs/samples/runbook-ficha-1-disco.md)**.
 - **Plano de correção priorizado:** `ops/FINDINGS.md`, uma página para a liderança de engenharia, ordenado por risco, em termos de negócio (dinheiro, clientes, dados). **[Leia a página completa](docs/samples/findings.md)**.
 
 > Esses três arquivos ficam no repositório de trabalho, que é privado porque descreve as fraquezas do ambiente. Aqui eles aparecem nos prints e nas amostras em `docs/samples/`. Prints e amostras foram editados para não mostrar IP, número da conta, endereços nem identificadores.
 
 ## Evidências
+Clique em uma imagem para abrir em tamanho real.
 
-### 1. O plano do agente e a minha aprovação
-![Plano do agente e aprovação](docs/images/01-plan-and-go.png)
-
-### 2. Os agentes e o CLAUDE.md no repositório
-![Agentes e CLAUDE.md](docs/images/02-agents-and-claude-md.png)
-
-### 3. Comandos somente leitura no servidor legado pelo SSM, com o disco em 93%
-![Disco em 93%](docs/images/04-disk-93-percent-debug-log.png)
+<table>
+<tr>
+<td width="50%"><a href="docs/images/01-plan-and-go.png"><img src="docs/images/01-plan-and-go.png" alt="Plano do agente e aprovação"></a><br><b>1. Plano do agente e a minha aprovação</b></td>
+<td width="50%"><a href="docs/images/02-agents-and-claude-md.png"><img src="docs/images/02-agents-and-claude-md.png" alt="Agentes e CLAUDE.md"></a><br><b>2. Os agentes e o CLAUDE.md</b></td>
+</tr>
+<tr>
+<td width="50%"><a href="docs/images/04-disk-93-percent-debug-log.png"><img src="docs/images/04-disk-93-percent-debug-log.png" alt="Disco em 93%"></a><br><b>3. Disco em 93%, lido pelo SSM</b></td>
+<td width="50%"><a href="docs/images/05-payouts-paid-twice.png"><img src="docs/images/05-payouts-paid-twice.png" alt="Pagamentos em dobro"></a><br><b>4. Pagamentos em dobro</b></td>
+</tr>
+<tr>
+<td width="50%"><a href="docs/images/12-inventory-status-match.png"><img src="docs/images/12-inventory-status-match.png" alt="Status match do inventário"></a><br><b>5. Inventário ligado à página de status</b></td>
+<td width="50%"><a href="docs/images/15-novapay-status-page.png"><img src="docs/images/15-novapay-status-page.png" alt="Página de status"></a><br><b>6. Página de status da plataforma</b></td>
+</tr>
+</table>
 
 <details>
-<summary>Ver mais prints desta evidência</summary>
+<summary>Ver todos os 16 prints</summary>
+
+**3. Comandos somente leitura no servidor legado pelo SSM**
 
 ![Comandos SSM](docs/images/03-ssm-readonly-commands.png)
 
-</details>
-
-### 4. Pagamentos em dobro e a página de admin exposta na porta 8081
-![Pagamentos em dobro](docs/images/05-payouts-paid-twice.png)
-
-<details>
-<summary>Ver mais prints desta evidência</summary>
+**4. Página de admin exposta na porta 8081**
 
 ![Página de admin exposta](docs/images/06-open-doors-admin-page.png)
 
-</details>
-
-### 5. O inventário e um cartão do runbook
-![Status match](docs/images/12-inventory-status-match.png)
-
-<details>
-<summary>Ver os 5 achados do inventário e o cartão do runbook</summary>
+**5. Os 5 achados do inventário e um cartão do runbook**
 
 ![Finding 1 - Disk](docs/images/07-inventory-disk.png)
 ![Finding 2 - Timers](docs/images/08-inventory-timers.png)
@@ -109,24 +100,12 @@ A linha 3 reúne três problemas de acesso: SSH aberto, login de root e a págin
 ![Finding 5 - API alarms](docs/images/11-inventory-api-alarms.png)
 ![Cartão do runbook](docs/images/13-runbook-recipe-card.png)
 
-</details>
-
-### 6. Os achados ao lado da página de status, e o histórico de commits
-![Página de status](docs/images/15-novapay-status-page.png)
-
-<details>
-<summary>Ver mais prints desta evidência</summary>
+**6. Os achados para a liderança e o histórico de commits**
 
 ![Achados para a liderança](docs/images/14-findings-for-priya.png)
 ![Histórico de commits](docs/images/16-commit-history.png)
 
 </details>
-
-## Como funciona
-1. A plataforma roda na minha conta AWS (uma stack do CloudFormation).
-2. O agente tem a identidade dele na AWS, limitada e somente leitura.
-3. Eu passo a avaliação para o agente `infra-engineer`, reviso o plano e aprovo.
-4. Eu reviso o inventário, o runbook e os achados, e faço o commit.
 
 ## O que eu aprendi
 - Um agente de IA trabalha bem quando as regras estão escritas: o `CLAUDE.md` e os arquivos em `.claude/agents/` dizem o que cada um pode fazer, e o plan mode transforma "somente leitura" de promessa em trava.
