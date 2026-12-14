@@ -2,7 +2,9 @@
 
 **Papel:** Infrastructure & Operations Engineer · **Stack:** AWS · Claude Code · agentes de IA · AWS Systems Manager · CloudWatch · Linux · Git/GitHub
 
-![Arquitetura da solução](architecture.png)
+![Arquitetura da solução](docs/images/architecture.png)
+
+> **English summary:** Read-only assessment of a payments platform running in my own AWS account (a serverless app plus a legacy EC2 payouts server), driven by a team of AI agents built with Claude Code. The agents reached the server only through AWS Systems Manager and read CloudWatch on the serverless side. The work found 6 operational issues, each tied to a status-page line, and produced an inventory, an incident runbook reviewed by an independent read-only security agent, and a risk-ordered remediation plan. Nothing in AWS was changed except starting the legacy server.
 
 ## O problema
 Uma plataforma de pagamentos de um cenário real de fintech, implantada na minha própria conta AWS: um app serverless (API Gateway, Lambda, DynamoDB, S3) mais um servidor legado no EC2 que paga os lojistas toda noite. Sem documentação, sem inventário, e o administrador anterior tinha saído. O pedido da liderança de engenharia: "Me diz o que a gente tem."
@@ -25,40 +27,41 @@ Uma plataforma de pagamentos de um cenário real de fintech, implantada na minha
 | 4 | Backups parados há 43 dias, e nenhum saiu do servidor | pasta de backups + bucket de backups vazio | Não tem como recuperar os dados |
 | 5 | A API não tem nenhum alarme | alarmes do CloudWatch | Se o checkout quebrar, ninguém é avisado |
 
-- **Runbook de incidentes:** `RUNBOOK.md`, um cartão por risco (sintoma, como confirmar, correção segura, como verificar, quem chamar), validado por um segundo agente de revisão de segurança, independente.
-- **Plano de correção priorizado:** `FINDINGS.md`, uma página para a liderança de engenharia, ordenado por risco, em termos de negócio (dinheiro, clientes, dados).
+- **Inventário:** `ops/INVENTORY.md`, um achado por seção, cada um com o comando só de leitura e a saída que o prova (prints 07 a 12).
+- **Runbook de incidentes:** `ops/RUNBOOK.md`, um cartão por risco (sintoma, como confirmar, correção segura, como verificar, quem chamar), validado por um segundo agente de revisão de segurança, independente (print 13).
+- **Plano de correção priorizado:** `ops/FINDINGS.md`, uma página para a liderança de engenharia, ordenado por risco, em termos de negócio (dinheiro, clientes, dados) (print 14).
 
-> O repositório de trabalho é privado, porque descreve as fraquezas do ambiente. Os prints abaixo foram editados para não mostrar IP, número da conta, endereços nem identificadores.
+> Esses três arquivos ficam no repositório de trabalho, que é privado porque descreve as fraquezas do ambiente; aqui eles aparecem nos prints. Os prints foram editados para não mostrar IP, número da conta, endereços nem identificadores.
 
 ## Evidências
 
 ### 1. O plano do agente e a minha aprovação
-![Plano do agente e aprovação](01-plan-and-go.png)
+![Plano do agente e aprovação](docs/images/01-plan-and-go.png)
 
 ### 2. Os agentes e o CLAUDE.md no repositório
-![Agentes e CLAUDE.md](02-agents-and-claude-md.png)
+![Agentes e CLAUDE.md](docs/images/02-agents-and-claude-md.png)
 
 ### 3. Comandos somente leitura no servidor legado pelo SSM, com o disco em 93%
-![Comandos SSM](03-ssm-readonly-commands.png)
-![Disco em 93%](04-disk-93-percent-debug-log.png)
+![Comandos SSM](docs/images/03-ssm-readonly-commands.png)
+![Disco em 93%](docs/images/04-disk-93-percent-debug-log.png)
 
 ### 4. Pagamentos em dobro e a página de admin exposta na porta 8081
-![Pagamentos em dobro](05-payouts-paid-twice.png)
-![Página de admin exposta](06-open-doors-admin-page.png)
+![Pagamentos em dobro](docs/images/05-payouts-paid-twice.png)
+![Página de admin exposta](docs/images/06-open-doors-admin-page.png)
 
 ### 5. O inventário e um cartão do runbook
-![Finding 1 - Disk](07-inventory-disk.png)
-![Finding 2 - Timers](08-inventory-timers.png)
-![Finding 3 - Open doors](09-inventory-open-doors.png)
-![Finding 4 - Backups](10-inventory-backups.png)
-![Finding 5 - API alarms](11-inventory-api-alarms.png)
-![Status match](12-inventory-status-match.png)
-![Cartão do runbook](13-runbook-recipe-card.png)
+![Finding 1 - Disk](docs/images/07-inventory-disk.png)
+![Finding 2 - Timers](docs/images/08-inventory-timers.png)
+![Finding 3 - Open doors](docs/images/09-inventory-open-doors.png)
+![Finding 4 - Backups](docs/images/10-inventory-backups.png)
+![Finding 5 - API alarms](docs/images/11-inventory-api-alarms.png)
+![Status match](docs/images/12-inventory-status-match.png)
+![Cartão do runbook](docs/images/13-runbook-recipe-card.png)
 
 ### 6. Os achados ao lado da página de status, e o histórico de commits
-![Achados para a liderança](14-findings-for-priya.png)
-![Página de status](15-novapay-status-page.png)
-![Histórico de commits](16-commit-history.png)
+![Achados para a liderança](docs/images/14-findings-for-priya.png)
+![Página de status](docs/images/15-novapay-status-page.png)
+![Histórico de commits](docs/images/16-commit-history.png)
 
 ## Como funciona
 1. A plataforma roda na minha conta AWS (uma stack do CloudFormation).
