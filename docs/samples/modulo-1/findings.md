@@ -43,4 +43,4 @@
 
 **Próximo passo:** pedir o OK para começar hoje pela Ficha 2 (guardar a prova dos duplicados e desativar a tarefa repetida), antes das 18:00.
 
-Detalhes e evidências: `ops/INVENTORY.md`, no repositório privado (veja os prints 07 a 12 no [README](../../README.md)).
+Detalhes e evidências: `ops/INVENTORY.md`, no repositório privado (veja os prints 07 a 12 na [página do Módulo 1](../../modulo-1-avaliacao.md)).

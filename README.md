@@ -1,122 +1,34 @@
-# NovaPay — Avaliação de Infraestrutura na AWS conduzida com Agentes de IA
+# NovaPay: Infraestrutura e Operações na AWS com Agentes de IA
 
-**Papel:** Infrastructure & Operations Engineer · **Stack:** AWS · Claude Code · agentes de IA · AWS Systems Manager · CloudWatch · Linux · Git/GitHub
+**Papel:** Infrastructure & Operations Engineer · **Stack:** AWS (EC2, SSM, CloudWatch, Lambda, S3, CloudFormation) · Claude Code · agentes de IA · skills · Linux · Git/GitHub
 
-**Em resumo:**
-- **US$ 1.851,74 pagos em duplicidade em 7 noites:** duas tarefas agendadas rodavam o mesmo script de pagamentos.
-- **Último backup há 43 dias,** e nenhuma cópia fora do servidor que paga os lojistas.
-- **6 achados mapeados sem alterar nada na AWS,** cada um com a prova, a ficha de correção no runbook e quem aprova.
+Uma plataforma de pagamentos de uma fintech fictícia, rodando na minha própria conta AWS: um app serverless e um servidor legado que paga os lojistas toda noite. Eu dirijo um time de agentes de IA (Claude Code) para mapear, corrigir e operar essa plataforma, e toda mudança passa pela aprovação de uma pessoa.
 
-![Arquitetura da solução](docs/images/architecture.png)
+## Jornada
 
-> **English summary:** Read-only assessment of a payments platform running in my own AWS account (a serverless app plus a legacy EC2 payouts server), driven by a team of AI agents built with Claude Code. The agents reached the server only through AWS Systems Manager and read CloudWatch on the serverless side. The work found 6 operational issues, each tied to a status-page line, and produced an inventory, an incident runbook reviewed by an independent read-only security agent, and a risk-ordered remediation plan. Nothing in AWS was changed except starting the legacy server.
-
-## O problema
-Uma plataforma de pagamentos de um cenário real de fintech, implantada na minha própria conta AWS: um app serverless (API Gateway, Lambda, DynamoDB, S3) mais um servidor legado no EC2 que paga os lojistas toda noite. Sem documentação, sem inventário, e o administrador anterior tinha saído. O pedido da liderança de engenharia: "Me diz o que a gente tem."
-
-## O que eu fiz
-- Subi a plataforma na minha conta AWS com uma stack do CloudFormation e dei ao agente uma identidade própria na AWS, limitada e somente leitura.
-- Dirigi um time de agentes de IA (Claude Code), cada um definido como um arquivo em `.claude/agents/`, e fiz o agente escrever a memória do projeto (`CLAUDE.md`) a partir da política da empresa: somente leitura, nunca mostrar um segredo, planejar primeiro e esperar o meu OK.
-- Coloquei o agente `infra-engineer` para avaliar o servidor legado pelo AWS Systems Manager (SSM Run Command: sem senhas, sem chaves SSH) e o lado serverless no CloudWatch (métricas, logs e alarmes da Lambda `novapay-api`). No inventário, liguei o plan mode, que impede o agente de mudar qualquer coisa até eu aceitar o plano; no runbook e nos achados, a trava foi o "planeje primeiro e espere o meu OK".
-- Revisei cada plano antes de aprovar e conferi cada achado na saída do comando que o prova.
-- Coloquei um segundo agente, independente e só de leitura, o `security-reviewer`, para revisar o runbook antes de ele chegar na liderança.
-- No fim, pedi ao agente que listasse tudo o que mudou na AWS: a única ação foi ligar o servidor legado. Todo o resto foi leitura.
-
-## Como eu dirigi os agentes
-**Pedido → plano do agente → meu OK (ou ajuste) → leitura pelo SSM e pelo CloudWatch → `INVENTORY.md` → `RUNBOOK.md` → revisão do `security-reviewer` → `FINDINGS.md` → commit e push**
-
-Todo pedido seguia a mesma estrutura: qual agente usar, o limite (somente leitura), o que verificar, o formato exato do resultado e o fecho "planeje primeiro e espere o meu OK".
-
-<details>
-<summary>Ver o pedido do inventário (resumido)</summary>
-
-```text
-Use o agente infra-engineer. Somente leitura: não mude nada.
-Ligue o servidor legado e mapeie pelo SSM: disco, tarefas em /etc/cron.d,
-portas abertas e security group, login de root no SSH, backups.
-Depois o lado serverless: a função novapay-api, os logs e os alarmes.
-Escreva ops/INVENTORY.md com uma seção por achado (comando, saída que
-prova, o que significa) e uma tabela ligando cada achado à página de status.
-Termine com: "Inventory written. Nothing was changed."
-Planeje primeiro e espere o meu OK.
-```
-
-</details>
-
-## Resultados
-- **6 achados operacionais em 5 áreas de risco**, cada um ligado a uma linha da página de status da plataforma:
-
-| # | Risco | Evidência | Impacto |
+| Módulo | O pedido | O que eu entreguei | Resultado |
 |---|---|---|---|
-| 1 | Disco 93% cheio (um log de debug que nunca para) | `df -h` pelo SSM | Quando enche, os pagamentos param |
-| 2 | Rotina de pagamentos agendada duas vezes | dois agendamentos em `/etc/cron.d` | Lojistas pagos duas vezes: US$ 1.851,74 em 7 noites |
-| 3 | SSH aberto para a internet com login de root, e uma página de admin antiga na porta 8081 com senha padrão | security group + configuração do `sshd` + resposta HTTP da porta 8081 | Qualquer um pode tentar entrar, ou mudar para onde vão os pagamentos |
-| 4 | Backups parados há 43 dias, e nenhum saiu do servidor | pasta de backups + bucket de backups vazio | Não tem como recuperar os dados |
-| 5 | A API não tem nenhum alarme | alarmes do CloudWatch | Se o checkout quebrar, ninguém é avisado |
+| **[1 · Avaliação](docs/modulo-1-avaliacao.md)** | "Me diz o que a gente tem": um servidor sem documentação e sem dono | Inventário, runbook de incidentes e plano de correção, tudo só de leitura | 6 achados com prova, entre eles **US$ 1.851,74 pagos em dobro** e **backups parados há 43 dias**, sem alterar nada na AWS |
+| **[2 · Hardening](docs/modulo-2-hardening.md)** | Uma página de regras do Head de Segurança: "Quem mudou o quê, e quem aprovou?" | A página como spec, conferência antes e depois, 6 mudanças aprovadas e registradas, e a skill `/harden-server` | **5 brechas → 0**, Security verde, repasses rodando e um procedimento que se repete |
 
-A linha 3 reúne três problemas de acesso: SSH aberto, login de root e a página de admin.
+![Arquitetura da solução no Módulo 2](docs/images/modulo-2/architecture.jpg)
 
-- **Inventário:** `ops/INVENTORY.md`, um achado por seção, cada um com o comando só de leitura e a saída que o prova.
-- **Runbook de incidentes:** `ops/RUNBOOK.md`, um cartão por risco (sintoma, como confirmar, correção segura, como verificar, quem chamar), validado por um segundo agente de revisão de segurança, independente. **[Leia a Ficha 1 - Disco](docs/samples/runbook-ficha-1-disco.md)**.
-- **Plano de correção priorizado:** `ops/FINDINGS.md`, uma página para a liderança de engenharia, ordenado por risco, em termos de negócio (dinheiro, clientes, dados). **[Leia a página completa](docs/samples/findings.md)**.
+> **English summary:** A fictional payments platform running in my own AWS account (a serverless app plus a legacy EC2 payouts server), operated with a team of AI agents built with Claude Code. In Module 1 the agents ran a read-only assessment through AWS Systems Manager and CloudWatch and produced an inventory, an incident runbook and a risk-ordered remediation plan (6 findings, nothing changed). In Module 2 a one-page security spec drove the hardening: a read-only reviewer agent checked each rule (5 gaps), an engineer agent closed them one human-approved change at a time, every change was logged with who approved it and how to undo it, payouts kept running, and the procedure became a reusable skill whose second run reported "nothing left to change".
 
-> Esses três arquivos ficam no repositório de trabalho, que é privado porque descreve as fraquezas do ambiente. Aqui eles aparecem nos prints e nas amostras em `docs/samples/`. Prints e amostras foram editados para não mostrar IP, número da conta, endereços nem identificadores.
+## Como eu trabalho com os agentes
+- **Regras escritas:** a política da empresa e as regras do time ficam no `CLAUDE.md`, lido em toda sessão; o pedido de cada trabalho fica numa spec em `specs/`.
+- **Papéis separados:** um agente confere, só lendo (`security-reviewer`); outro executa (`infra-engineer`). Quem fez não é quem diz que está pronto.
+- **Planeje primeiro e espere o meu OK:** uma mudança por aprovação, cada uma com a prova e o desfazer, e uma linha em `ops/CHANGES.md`.
+- **Acesso seguro:** o servidor só é acessado pelo AWS Systems Manager (sem SSH e sem senhas), com uma identidade da AWS limitada.
+- **O que funcionou vira skill:** um procedimento em `.claude/skills/`, rodado de novo para provar que se repete.
 
-## Evidências
-Clique em uma imagem para abrir em tamanho real.
+## Amostras do trabalho
+Arquivos do repositório de trabalho, que é privado porque descreve as fraquezas do ambiente. Foram publicados com o número da conta, os IDs da AWS e o IP trocados por marcadores.
 
-<table>
-<tr>
-<td width="50%"><a href="docs/images/01-plan-and-go.png"><img src="docs/images/01-plan-and-go.png" alt="Plano do agente e aprovação"></a><br><b>1. Plano do agente e a minha aprovação</b></td>
-<td width="50%"><a href="docs/images/02-agents-and-claude-md.png"><img src="docs/images/02-agents-and-claude-md.png" alt="Agentes e CLAUDE.md"></a><br><b>2. Os agentes e o CLAUDE.md</b></td>
-</tr>
-<tr>
-<td width="50%"><a href="docs/images/04-disk-93-percent-debug-log.png"><img src="docs/images/04-disk-93-percent-debug-log.png" alt="Disco em 93%"></a><br><b>3. Disco em 93%, lido pelo SSM</b></td>
-<td width="50%"><a href="docs/images/05-payouts-paid-twice.png"><img src="docs/images/05-payouts-paid-twice.png" alt="Pagamentos em dobro"></a><br><b>4. Pagamentos em dobro</b></td>
-</tr>
-<tr>
-<td width="50%"><a href="docs/images/12-inventory-status-match.png"><img src="docs/images/12-inventory-status-match.png" alt="Status match do inventário"></a><br><b>5. Inventário ligado à página de status</b></td>
-<td width="50%"><a href="docs/images/15-novapay-status-page.png"><img src="docs/images/15-novapay-status-page.png" alt="Página de status"></a><br><b>6. Página de status da plataforma</b></td>
-</tr>
-</table>
-
-<details>
-<summary>Ver todos os 16 prints</summary>
-
-**3. Comandos somente leitura no servidor legado pelo SSM**
-
-![Comandos SSM](docs/images/03-ssm-readonly-commands.png)
-
-**4. Página de admin exposta na porta 8081**
-
-![Página de admin exposta](docs/images/06-open-doors-admin-page.png)
-
-**5. Os 5 achados do inventário e um cartão do runbook**
-
-![Finding 1 - Disk](docs/images/07-inventory-disk.png)
-![Finding 2 - Timers](docs/images/08-inventory-timers.png)
-![Finding 3 - Open doors](docs/images/09-inventory-open-doors.png)
-![Finding 4 - Backups](docs/images/10-inventory-backups.png)
-![Finding 5 - API alarms](docs/images/11-inventory-api-alarms.png)
-![Cartão do runbook](docs/images/13-runbook-recipe-card.png)
-
-**6. Os achados para a liderança e o histórico de commits**
-
-![Achados para a liderança](docs/images/14-findings-for-priya.png)
-![Histórico de commits](docs/images/16-commit-history.png)
-
-</details>
-
-## O que eu aprendi
-- Um agente de IA trabalha bem quando as regras estão escritas: o `CLAUDE.md` e os arquivos em `.claude/agents/` dizem o que cada um pode fazer, e o plan mode transforma "somente leitura" de promessa em trava.
-- Quem escreve não é quem confere: revisar o plano antes de aprovar, conferir cada achado na prova, pedir ao agente que liste tudo o que mudou, e deixar um segundo agente, só de leitura, revisar o runbook.
-- Num servidor legado sem documentação, primeiro se mapeia, só lendo, e cada achado é ligado ao que o negócio vê; um runbook é uma ficha de receita que alguém meio dormindo consegue seguir às duas da manhã.
-
-## Próximos passos
-- **Correções:** aplicar as fichas do runbook, com o OK de quem aprova cada uma, e ver as linhas vermelhas e amarelas da página de status ficarem verdes.
-- **Agente de plantão:** um agente que roda na AWS e segue este mesmo runbook quando um alarme dispara, pedindo aprovação antes de corrigir.
+- **Módulo 1:** [plano de correção para a liderança](docs/samples/modulo-1/findings.md) · [uma ficha do runbook](docs/samples/modulo-1/runbook-ficha-1-disco.md)
+- **Módulo 2:** [conferência do "antes"](docs/samples/modulo-2/SECURITY-CHECK.md) · [registro de mudanças](docs/samples/modulo-2/CHANGES.md) · [relatório de hardening](docs/samples/modulo-2/HARDENING-REPORT.md) · [skill `harden-server`](docs/samples/modulo-2/SKILL.md)
 
 ---
 Adriano Forlin · [LinkedIn](https://www.linkedin.com/in/adrianoforlin)
 
-Construído na prática durante o AI Agents Bootcamp (The Cloud Bootcamp). Diagrama de arquitetura: The Cloud Bootcamp.
+Construído na prática durante o AI Agents Bootcamp (The Cloud Bootcamp). Diagramas de arquitetura: The Cloud Bootcamp. A NovaPay é uma empresa fictícia do curso.
