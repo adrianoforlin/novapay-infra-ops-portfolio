@@ -10,7 +10,7 @@
 - **Nada quebrou:** o SSM continuou respondendo depois de fechar a porta 22, e um repasse de teste continuou caindo na página de repasses.
 - **O procedimento virou a skill `/harden-server`:** na segunda execução ela respondeu "Nada mais para mudar". Em trabalho novo, achou a política pública do bucket de recibos, planejou, esperou o OK e registrou a correção como as outras.
 
-![Arquitetura da solução no Módulo 2](images/modulo-2/architecture.jpg)
+![Arquitetura da solução no Módulo 2](images/modulo-2/architecture.png)
 
 ## O pedido
 Depois de ler os achados do [Módulo 1](modulo-1-avaliacao.md), o Head de Segurança da NovaPay respondeu com uma página de regras e uma pergunta: "Quem mudou o quê, e quem aprovou?". Essa página virou a spec do trabalho: salva sem mudanças em `specs/security-rules.md`, com as regras resumidas em linhas de "sempre" e "nunca" no `CLAUDE.md`, que o agente lê em toda sessão.
@@ -96,4 +96,4 @@ O mesmo procedimento funciona na Azure, no Google Cloud e na Oracle Cloud: só m
 ---
 Adriano Forlin · [LinkedIn](https://www.linkedin.com/in/adrianoforlin)
 
-Construído na prática durante o AI Agents Bootcamp (The Cloud Bootcamp). Diagrama de arquitetura: The Cloud Bootcamp. A NovaPay é uma empresa fictícia do curso.
+Construído na prática durante o AI Agents Bootcamp (The Cloud Bootcamp).

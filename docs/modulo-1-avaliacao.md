@@ -121,4 +121,4 @@ Clique em uma imagem para abrir em tamanho real.
 ---
 Adriano Forlin · [LinkedIn](https://www.linkedin.com/in/adrianoforlin)
 
-Construído na prática durante o AI Agents Bootcamp (The Cloud Bootcamp). Diagrama de arquitetura: The Cloud Bootcamp.
+Construído na prática durante o AI Agents Bootcamp (The Cloud Bootcamp).
